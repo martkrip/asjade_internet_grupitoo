@@ -121,6 +121,8 @@ function start() {
 
   updateMode(false);
   labelRoutes();
+  fitMap();
+  window.addEventListener("resize", fitMap);
 
   setInterval(tick, TICK_MS);
   tick();
@@ -130,6 +132,14 @@ function start() {
 function jumpToPhase(index) {
   phaseIndex = index;
   phaseEndsAt = performance.now() + PHASES[index].duration;
+}
+
+// Kitsal ekraanil vähenda kaarti koos fooride ja noolega, et need jääksid omale kohale.
+function fitMap() {
+  const map = document.querySelector(".street-container");
+  if (!map) return;
+  const available = document.documentElement.clientWidth - 16;
+  map.style.zoom = Math.min(1, available / 1000);
 }
 
 function showHint(text) {
