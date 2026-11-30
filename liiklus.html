@@ -83,6 +83,10 @@
         font-size: 15px;
         cursor: pointer;
       }
+      .controls select {
+        padding: 6px;
+        font-size: 15px;
+      }
       .controls label {
         font-size: 15px;
       }
@@ -231,20 +235,27 @@
     </div>
 
     <div class="status">
+      Kell: <strong id="clock">-</strong> · Režiim: <strong id="modeName">-</strong><br />
       Faas: <strong id="phaseName">-</strong> · Aega jäänud:
       <strong id="timeLeft">-</strong>
     </div>
 
     <div class="controls">
       <span>
-        <label for="greenTime">Rohelise aeg (s)</label>
+        <label for="greenTime">Autode roheline (s)</label>
         <input type="number" id="greenTime" min="5" max="120" value="15" />
         <button type="button" id="greenTimeBtn">Muuda</button>
       </span>
-      <label>
-        <input type="checkbox" id="nightToggle" />
-        Öörežiim (vilkuv kollane)
-      </label>
+      <span>
+        <label for="modeSelect">Režiim</label>
+        <select id="modeSelect">
+          <option value="auto">Automaatne (kella järgi)</option>
+          <option value="hommik">Hommik (06–10)</option>
+          <option value="paev">Päev (10–16)</option>
+          <option value="ohtu">Õhtu (16–23)</option>
+          <option value="oo">Öö (23–06)</option>
+        </select>
+      </span>
       <button type="button" id="pedestrianBtn">Lase jalakäija läbi</button>
     </div>
     <p class="hint" id="hint"></p>
