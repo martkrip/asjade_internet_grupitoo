@@ -98,8 +98,7 @@
       }
       .street-container {
         position: relative;
-        width: 100%;
-        max-width: 1000px;
+        width: 1000px; /* kaart, foorid ja nooled on 1000x600 järgi; kitsal ekraanil vähendatakse tervikuna (main.js fitMap) */
         margin: 20px auto;
       }
 
@@ -322,7 +321,7 @@
 
     <div class="controls">
       <span>
-        <label for="greenTime">Autode roheline (s)</label>
+        <label for="greenTime">A1/A7 roheline (s)</label>
         <input type="number" id="greenTime" min="5" max="120" value="15" />
         <button type="button" id="greenTimeBtn">Muuda</button>
       </span>
