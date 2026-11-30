@@ -1,4 +1,12 @@
-// Kreutzwaldi tänava valgusfoor — põhirežiim (default)
+// Kreutzwaldi tänava valgusfoor — hommikune, päevane, õhtune ja öörežiim
+//
+// Režiimid (vaikimisi valitakse kella järgi, vt SCHEDULE):
+//   hommik 06–10  tipptund: autodele pikk roheline, jalakäijatele lühem
+//   päev   10–16  tavaline: autod ja jalakäijad võrdselt
+//   õhtu   16–23  õhtune tipptund: autodele pikem roheline, jalakäijatele keskmine
+//   öö     23–06  autodele vilkuv kollane, jalakäijate foorid väljas
+//
+// Demo/video jaoks saab kella simuleerida: liiklus.html?kell=08:30
 //
 // Signaalgrupid:
 //   A1 – autod otse (Mustamäe tee poolt)
@@ -31,6 +39,25 @@ const PHASES = [
   { name: "Autod valmistuvad",          duration: 2000,  car: "redyellow",     person: "red" },
 ];
 
+// Režiimide rohelise pikkused (ms). Muud faasid (kollane, kõik punased jne) ei muutu.
+const MODES = {
+  hommik: { name: "Hommikune režiim", carGreen: 25000, personGreen: 8000 },
+  paev:   { name: "Päevane režiim",   carGreen: 15000, personGreen: 15000 },
+  ohtu:   { name: "Õhtune režiim",    carGreen: 20000, personGreen: 12000 },
+  oo:     { name: "Öörežiim",         night: true },
+};
+
+// Millal mis režiim automaatselt algab (tund 0–23).
+const SCHEDULE = [
+  { from: 6,  mode: "hommik" },
+  { from: 10, mode: "paev" },
+  { from: 16, mode: "ohtu" },
+  { from: 23, mode: "oo" },
+];
+
+const CAR_GREEN_PHASE = 0;    // "Autod sõidavad"
+const PERSON_GREEN_PHASE = 4; // "Jalakäijad lähevad"
+
 const TICK_MS = 100;
 const HEARTBEAT_MS = 2000;     // ESP läheb vilkuvale kollasele, kui 5 s jooksul olekut ei tule
 const SEND_TIMEOUT_MS = 1500;
@@ -40,6 +67,8 @@ let phaseIndex = 0;
 let phaseEndsAt = 0;
 
 let isNight = false;        // öörežiim: autodele vilkuv kollane, jalakäijate tuled väljas
+let selectedMode = "auto";  // "auto" (kella järgi) või MODES võti
+let activeMode = null;      // hetkel kehtiv MODES võti
 let pedestrianWaiting = false; // keegi vajutas "Lase jalakäija läbi" ajal, kui autodel polnud rohelist
 
 let lastPublishedKey = "";
@@ -72,8 +101,13 @@ function start() {
   phaseEndsAt = performance.now() + PHASES[0].duration;
 
   document.getElementById("greenTimeBtn").addEventListener("click", changeGreenTime);
-  document.getElementById("nightToggle").addEventListener("change", (e) => setNight(e.target.checked));
+  document.getElementById("modeSelect").addEventListener("change", (e) => {
+    selectedMode = e.target.value;
+    updateMode(true);
+  });
   document.getElementById("pedestrianBtn").addEventListener("click", letPedestrianThrough);
+
+  updateMode(false);
 
   setInterval(tick, TICK_MS);
   tick();
@@ -89,32 +123,72 @@ function showHint(text) {
   document.getElementById("hint").textContent = text;
 }
 
+// ---------- Režiimid ----------
+
+// Kellaaeg: päris kell või ?kell=HH:MM (simuleeritud kell jookseb sealt edasi).
+const clockStartedAt = Date.now();
+const simulatedStart = (() => {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(new URLSearchParams(location.search).get("kell") || "");
+  if (!m) return null;
+  const d = new Date();
+  d.setHours(Number(m[1]), Number(m[2]), 0, 0);
+  return d.getTime();
+})();
+
+function clockNow() {
+  return simulatedStart === null ? new Date() : new Date(simulatedStart + (Date.now() - clockStartedAt));
+}
+
+function modeForHour(hour) {
+  let mode = SCHEDULE[SCHEDULE.length - 1].mode; // enne esimest algust kehtib eelmise päeva viimane
+  for (const entry of SCHEDULE) {
+    if (hour >= entry.from) mode = entry.mode;
+  }
+  return mode;
+}
+
+// Vali kehtiv režiim (käsitsi valitud või kella järgi) ja rakenda, kui see muutus.
+function updateMode(announce) {
+  const key = selectedMode === "auto" ? modeForHour(clockNow().getHours()) : selectedMode;
+  if (key === activeMode) return;
+  const wasNight = isNight;
+  activeMode = key;
+  const mode = MODES[key];
+
+  isNight = !!mode.night;
+  document.getElementById("pedestrianBtn").disabled = isNight;
+
+  if (!isNight) {
+    PHASES[CAR_GREEN_PHASE].duration = mode.carGreen;
+    PHASES[PERSON_GREEN_PHASE].duration = mode.personGreen;
+    document.getElementById("greenTime").value = mode.carGreen / 1000;
+    // Ohutu tagasitulek öörežiimist: kõik punased -> punane+kollane -> roheline.
+    if (wasNight) jumpToPhase(6);
+  }
+
+  if (announce || selectedMode === "auto") {
+    showHint(isNight
+      ? `${mode.name}: autodele vilkuv kollane, jalakäijate foorid väljas.`
+      : `${mode.name}: autode roheline ${mode.carGreen / 1000} s, jalakäijate ${mode.personGreen / 1000} s.`);
+  }
+}
+
 // ---------- Nupud ----------
 
-// Autode ja jalakäijate rohelise pikkus (faasid "Autod sõidavad" ja "Jalakäijad lähevad").
+// Muuda praeguse režiimi autode rohelise pikkust (jalakäijate oma jääb režiimi järgi).
 function changeGreenTime() {
+  if (isNight) {
+    showHint("Öörežiimis rohelist ei ole.");
+    return;
+  }
   const seconds = parseInt(document.getElementById("greenTime").value, 10);
   if (!Number.isFinite(seconds) || seconds < 5 || seconds > 120) {
     showHint("Rohelise aeg peab olema 5–120 sekundit.");
     return;
   }
-  const ms = seconds * 1000;
-  for (const phase of PHASES) {
-    if (phase.car === "green" || phase.person === "green") phase.duration = ms;
-  }
-  showHint(`Rohelise aeg on nüüd ${seconds} s (kehtib järgmisest rohelisest).`);
-}
-
-function setNight(on) {
-  isNight = on;
-  document.getElementById("pedestrianBtn").disabled = on;
-  if (on) {
-    showHint("Öörežiim: autodele vilkuv kollane, jalakäijate foorid väljas.");
-  } else {
-    // Ohutu tagasitulek: kõik punased -> punane+kollane -> roheline.
-    jumpToPhase(6);
-    showHint("Tavarežiim taastatud.");
-  }
+  MODES[activeMode].carGreen = seconds * 1000;
+  PHASES[CAR_GREEN_PHASE].duration = seconds * 1000;
+  showHint(`${MODES[activeMode].name}: autode roheline on nüüd ${seconds} s (kehtib järgmisest rohelisest).`);
 }
 
 // Nõudenupp: kui autodel on parasjagu roheline, lõpeta see kohe ja lase jalakäijad läbi.
@@ -146,6 +220,7 @@ function phaseDuration(index) {
 
 function tick() {
   const now = performance.now();
+  updateMode(false);
 
   if (isNight) {
     render(now);
@@ -192,8 +267,14 @@ function render(now) {
     el.querySelector(".state").textContent = value;
   }
 
+  const clock = clockNow();
+  document.getElementById("modeName").textContent = MODES[activeMode].name +
+    (selectedMode === "auto" ? " (automaatne)" : "");
+  document.getElementById("clock").textContent =
+    String(clock.getHours()).padStart(2, "0") + ":" + String(clock.getMinutes()).padStart(2, "0");
+
   if (isNight) {
-    document.getElementById("phaseName").textContent = "Öörežiim";
+    document.getElementById("phaseName").textContent = "Vilkuv kollane";
     document.getElementById("timeLeft").textContent = "–";
     return;
   }
