@@ -1,21 +1,23 @@
 // Kreutzwaldi tänava valgusfoor — hommikune, päevane, õhtune ja öörežiim
 //
 // Režiimid (vaikimisi valitakse kella järgi, vt SCHEDULE):
-//   hommik 06–10  tipptund: autodele pikk roheline, jalakäijatele lühem
-//   päev   10–16  tavaline: autod ja jalakäijad võrdselt
-//   õhtu   16–23  õhtune tipptund: autodele pikem roheline, jalakäijatele keskmine
+//   hommik 06–10  tipptund: A1/A7 (Mustamäe tee suund) pikk roheline
+//   päev   10–16  tavaline: mõlemad grupid võrdselt
+//   õhtu   16–23  õhtune tipptund: A1/A7 pikem roheline
 //   öö     23–06  autodele vilkuv kollane, jalakäijate foorid väljas
 //
 // Demo/video jaoks saab kella simuleerida: liiklus.html?kell=08:30
 //
-// Signaalgrupid:
-//   A1 – autod otse (Mustamäe tee poolt)
-//   A7 – autod otse vastassuunast (A1 paariline, alati sama tuli)
-//   J1, J6 – jalakäijad (ületavad A1/A7 sõiduteed, seega vastupidi autodele)
+// Signaalgrupid ja tsükkel (kaks autode faasi):
+//   1) A1 ja A7 sõidavad otse (vastassuunad).
+//      Samal ajal on roheline jalakäijatel, kelle ülekäigurada pole A1/A7 teel (CROSSINGS.A).
+//   2) Kui A1 ja A7 lähevad punaseks, saavad rohelise A3, A4, A5, A6.
+//      A3 ja A6 sõidavad otse, A4 ja A5 on vasakpöörded, mis lõpevad A1/A7 teedel.
+//      Roheline on jalakäijatel, kelle rada nende teedest ei puuduta (CROSSINGS.B).
 //
 // Tulede väärtused:
-//   autod:      "green" | "blinkinggreen" | "yellow" | "red" | "redyellow"
-//   jalakäijad: "green" | "blinkinggreen" | "red"
+//   autod:      "green" | "blinkinggreen" | "yellow" | "red" | "redyellow" | "blinkingyellow"
+//   jalakäijad: "green" | "blinkinggreen" | "red" | "off"
 //
 // Füüsilised foorid (ESP8266) on samas WiFi võrgus ja leht saadab neile oleku otse:
 //   GET http://<seade>/state?A1=green&A7=green&J1=red&J6=red
@@ -27,23 +29,42 @@ const DEVICES = [
   // "192.168.1.50",
 ];
 
-// Faasid järjekorras. duration on millisekundites.
+// Autode grupid.
+const CARS = {
+  A: ["A1", "A7"],             // otse, vastassuunad
+  B: ["A3", "A4", "A5", "A6"], // A3, A6 otse; A4, A5 vasakpöörded
+};
+
+// Jalakäijad, kes saavad rohelise koos grupiga (nende rada ei ole selle grupi autode ees).
+// Kui mõni rada on vales grupis, tõsta ta siin teise.
+const CROSSINGS = {
+  A: ["J1", "J3", "J5"],
+  B: ["J4", "J6"],
+};
+
+// Faasid järjekorras. a/b = autode grupi A/B tuli, pa/pb = jalakäijate tuli. duration ms.
 const PHASES = [
-  { name: "Autod sõidavad",             duration: 15000, car: "green",         person: "red" },
-  { name: "Autode roheline lõpeb",      duration: 3000,  car: "blinkinggreen", person: "red" },
-  { name: "Autod peatuvad",             duration: 3000,  car: "yellow",        person: "red" },
-  { name: "Kõik punased",               duration: 2000,  car: "red",           person: "red" },
-  { name: "Jalakäijad lähevad",         duration: 15000, car: "red",           person: "green" },
-  { name: "Jalakäijate roheline lõpeb", duration: 4000,  car: "red",           person: "blinkinggreen" },
-  { name: "Kõik punased",               duration: 2000,  car: "red",           person: "red" },
-  { name: "Autod valmistuvad",          duration: 2000,  car: "redyellow",     person: "red" },
+  { name: "A1 ja A7 sõidavad",         duration: 15000, a: "green",         b: "red",           pa: "green",         pb: "red" },
+  { name: "A1 ja A7 roheline lõpeb",   duration: 3000,  a: "blinkinggreen", b: "red",           pa: "blinkinggreen", pb: "red" },
+  { name: "A1 ja A7 peatuvad",         duration: 3000,  a: "yellow",        b: "red",           pa: "red",           pb: "red" },
+  { name: "Kõik punased",              duration: 2000,  a: "red",           b: "red",           pa: "red",           pb: "red" },
+  { name: "A3–A6 valmistuvad",         duration: 2000,  a: "red",           b: "redyellow",     pa: "red",           pb: "red" },
+  { name: "A3, A4, A5, A6 sõidavad",   duration: 15000, a: "red",           b: "green",         pa: "red",           pb: "green" },
+  { name: "A3–A6 roheline lõpeb",      duration: 3000,  a: "red",           b: "blinkinggreen", pa: "red",           pb: "blinkinggreen" },
+  { name: "A3–A6 peatuvad",            duration: 3000,  a: "red",           b: "yellow",        pa: "red",           pb: "red" },
+  { name: "Kõik punased",              duration: 2000,  a: "red",           b: "red",           pa: "red",           pb: "red" },
+  { name: "A1 ja A7 valmistuvad",      duration: 2000,  a: "redyellow",     b: "red",           pa: "red",           pb: "red" },
 ];
 
-// Režiimide rohelise pikkused (ms). Muud faasid (kollane, kõik punased jne) ei muutu.
+const GREEN_A_PHASE = 0;     // "A1 ja A7 sõidavad"
+const GREEN_B_PHASE = 5;     // "A3, A4, A5, A6 sõidavad"
+const BEFORE_A_PHASE = 8;    // kõik punased enne A1/A7 rohelist (ohutu algus)
+
+// Režiimide rohelise pikkused (ms): greenA = A1/A7, greenB = A3–A6. Muud faasid ei muutu.
 const MODES = {
-  hommik: { name: "Hommikune režiim", carGreen: 25000, personGreen: 8000 },
-  paev:   { name: "Päevane režiim",   carGreen: 15000, personGreen: 15000 },
-  ohtu:   { name: "Õhtune režiim",    carGreen: 20000, personGreen: 12000 },
+  hommik: { name: "Hommikune režiim", greenA: 25000, greenB: 12000 },
+  paev:   { name: "Päevane režiim",   greenA: 15000, greenB: 15000 },
+  ohtu:   { name: "Õhtune režiim",    greenA: 20000, greenB: 15000 },
   oo:     { name: "Öörežiim",         night: true },
 };
 
@@ -54,9 +75,6 @@ const SCHEDULE = [
   { from: 16, mode: "ohtu" },
   { from: 23, mode: "oo" },
 ];
-
-const CAR_GREEN_PHASE = 0;    // "Autod sõidavad"
-const PERSON_GREEN_PHASE = 4; // "Jalakäijad lähevad"
 
 const TICK_MS = 100;
 const HEARTBEAT_MS = 2000;     // ESP läheb vilkuvale kollasele, kui 5 s jooksul olekut ei tule
@@ -69,31 +87,25 @@ let phaseEndsAt = 0;
 let isNight = false;        // öörežiim: autodele vilkuv kollane, jalakäijate tuled väljas
 let selectedMode = "auto";  // "auto" (kella järgi) või MODES võti
 let activeMode = null;      // hetkel kehtiv MODES võti
-let pedestrianWaiting = false; // keegi vajutas "Lase jalakäija läbi" ajal, kui autodel polnud rohelist
 
 let lastPublishedKey = "";
 let lastPublishAt = 0;
 const inFlight = new Set();
 
-// Praegune olek kõigi nelja signaali jaoks.
+// Praegune olek kõigi signaalide jaoks.
 function currentState() {
+  const state = {};
+  const all = [...CARS.A, ...CARS.B, ...CROSSINGS.A, ...CROSSINGS.B];
   if (isNight) {
-    return { A1: "blinkingyellow", A3: "blinkingyellow", A4: "blinkingyellow", A5 : "blinkingyellow", A6: "blinkingyellow", A7: "blinkingyellow", J1: "off", J3: "off", J4: "off", J5: "off", J6: "off" };
+    for (const id of all) state[id] = id.startsWith("A") ? "blinkingyellow" : "off";
+    return state;
   }
   const phase = PHASES[phaseIndex];
-  return {
-    A1: phase.car,
-    A3: phase.car,
-    A4: phase.car,
-    A5: phase.car,
-    A6: phase.car,
-    A7: phase.car,
-    J1: phase.person,
-    J3: phase.person,
-    J4: phase.person,
-    J5: phase.person,
-    J6: phase.person,
-  };
+  for (const id of CARS.A) state[id] = phase.a;
+  for (const id of CARS.B) state[id] = phase.b;
+  for (const id of CROSSINGS.A) state[id] = phase.pa;
+  for (const id of CROSSINGS.B) state[id] = phase.pb;
+  return state;
 }
 
 function start() {
@@ -160,23 +172,23 @@ function updateMode(announce) {
   document.getElementById("pedestrianBtn").disabled = isNight;
 
   if (!isNight) {
-    PHASES[CAR_GREEN_PHASE].duration = mode.carGreen;
-    PHASES[PERSON_GREEN_PHASE].duration = mode.personGreen;
-    document.getElementById("greenTime").value = mode.carGreen / 1000;
+    PHASES[GREEN_A_PHASE].duration = mode.greenA;
+    PHASES[GREEN_B_PHASE].duration = mode.greenB;
+    document.getElementById("greenTime").value = mode.greenA / 1000;
     // Ohutu tagasitulek öörežiimist: kõik punased -> punane+kollane -> roheline.
-    if (wasNight) jumpToPhase(6);
+    if (wasNight) jumpToPhase(BEFORE_A_PHASE);
   }
 
   if (announce || selectedMode === "auto") {
     showHint(isNight
       ? `${mode.name}: autodele vilkuv kollane, jalakäijate foorid väljas.`
-      : `${mode.name}: autode roheline ${mode.carGreen / 1000} s, jalakäijate ${mode.personGreen / 1000} s.`);
+      : `${mode.name}: A1/A7 roheline ${mode.greenA / 1000} s, A3–A6 roheline ${mode.greenB / 1000} s.`);
   }
 }
 
 // ---------- Nupud ----------
 
-// Muuda praeguse režiimi autode rohelise pikkust (jalakäijate oma jääb režiimi järgi).
+// Muuda praeguse režiimi A1/A7 rohelise pikkust (A3–A6 oma jääb režiimi järgi).
 function changeGreenTime() {
   if (isNight) {
     showHint("Öörežiimis rohelist ei ole.");
@@ -187,35 +199,23 @@ function changeGreenTime() {
     showHint("Rohelise aeg peab olema 5–120 sekundit.");
     return;
   }
-  MODES[activeMode].carGreen = seconds * 1000;
-  PHASES[CAR_GREEN_PHASE].duration = seconds * 1000;
-  showHint(`${MODES[activeMode].name}: autode roheline on nüüd ${seconds} s (kehtib järgmisest rohelisest).`);
+  MODES[activeMode].greenA = seconds * 1000;
+  PHASES[GREEN_A_PHASE].duration = seconds * 1000;
+  showHint(`${MODES[activeMode].name}: A1/A7 roheline on nüüd ${seconds} s (kehtib järgmisest rohelisest).`);
 }
 
-// Nõudenupp: kui autodel on parasjagu roheline, lõpeta see kohe ja lase jalakäijad läbi.
+// Nõudenupp: jalakäija ootab teise grupi rohelist -> lõpeta praegune roheline kohe.
 function letPedestrianThrough() {
   if (isNight) return;
-  if (phaseIndex === 0) {
-    jumpToPhase(1);
-    showHint("Jalakäija nõue vastu võetud – autode roheline lõpeb.");
-  } else if (phaseIndex >= 1 && phaseIndex <= 3) {
-    showHint("Jalakäijad saavad varsti rohelise.");
-  } else if (phaseIndex === 4 || phaseIndex === 5) {
-    showHint("Jalakäijatel on juba roheline.");
+  if (phaseIndex === GREEN_A_PHASE || phaseIndex === GREEN_B_PHASE) {
+    jumpToPhase(phaseIndex + 1);
+    showHint("Jalakäija nõue vastu võetud – foor vahetub, ootavad jalakäijad saavad varsti rohelise.");
   } else {
-    showHint("Jalakäija nõue vastu võetud – autode roheline jääb lühikeseks.");
-    pedestrianWaiting = true;
+    showHint("Foor juba vahetub – jalakäijad saavad varsti rohelise.");
   }
 }
 
-// Kui jalakäija ootab, on järgmine autode roheline lühike.
-const SHORT_GREEN_MS = 5000;
-
 function phaseDuration(index) {
-  if (index === 0 && pedestrianWaiting) {
-    pedestrianWaiting = false;
-    return SHORT_GREEN_MS;
-  }
   return PHASES[index].duration;
 }
 
