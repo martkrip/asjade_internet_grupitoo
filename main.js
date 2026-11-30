@@ -108,6 +108,7 @@ function start() {
   document.getElementById("pedestrianBtn").addEventListener("click", letPedestrianThrough);
 
   updateMode(false);
+  labelRoutes();
 
   setInterval(tick, TICK_MS);
   tick();
@@ -267,6 +268,8 @@ function render(now) {
     el.querySelector(".state").textContent = value;
   }
 
+  renderRoutes(state, blinkOn);
+
   const clock = clockNow();
   document.getElementById("modeName").textContent = MODES[activeMode].name +
     (selectedMode === "auto" ? " (automaatne)" : "");
@@ -281,6 +284,40 @@ function render(now) {
   const remaining = Math.max(0, phaseEndsAt - now);
   document.getElementById("phaseName").textContent = PHASES[phaseIndex].name;
   document.getElementById("timeLeft").textContent = (remaining / 1000).toFixed(1) + " s";
+}
+
+// Suunanoole värv foori oleku järgi: roheline = võib minna, kollane, punane = ootab.
+function routeLight(value, blinkOn) {
+  switch (value) {
+    case "green":          return "green";
+    case "blinkinggreen":  return blinkOn ? "green" : "yellow";
+    case "yellow":
+    case "redyellow":      return "yellow";
+    case "blinkingyellow": return blinkOn ? "yellow" : "off";
+    case "red":            return "red";
+    default:               return "off";
+  }
+}
+
+// Pane iga noole algusesse foori nimi (A1, J6 ...), et oleks näha, mis foori suund see on.
+function labelRoutes() {
+  const svg = document.querySelector(".routes");
+  if (!svg) return;
+  svg.querySelectorAll(".route").forEach((path) => {
+    const p = path.getPointAtLength(0);
+    const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    text.setAttribute("class", "route-label");
+    text.setAttribute("x", p.x + 8);
+    text.setAttribute("y", p.y - 8);
+    text.textContent = path.dataset.signal;
+    svg.appendChild(text);
+  });
+}
+
+function renderRoutes(state, blinkOn) {
+  document.querySelectorAll(".routes .route").forEach((path) => {
+    path.dataset.light = routeLight(state[path.dataset.signal], blinkOn);
+  });
 }
 
 // ---------- Oleku saatmine füüsilistele fooridele (ESP8266, sama WiFi) ----------
