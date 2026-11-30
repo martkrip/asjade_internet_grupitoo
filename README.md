@@ -12,15 +12,21 @@ https://www.google.com/maps/@59.4291928,24.7047761,10a,75y,51.43h,84.14t/data=!3
 
 
 
+# FOORITSÜKKEL
+1. **A1 ja A7** sõidavad otse (vastassuunad). Roheline on ka jalakäijatel **J1, J3, J5**, kelle rada pole A1/A7 ees.
+2. Kui A1 ja A7 lähevad punaseks, saavad rohelise **A3, A4, A5, A6** (A3 ja A6 otse, A4 ja A5 vasakpöörded, mis lõpevad A1/A7 teedel). Roheline on jalakäijatel **J4, J6**.
+
+Vahel on roheline vilkuv → kollane → kõik punased → punane+kollane. Grupid on `main.js` failis `CARS` ja `CROSSINGS` all.
+
 # REŽIIMID
 Leht valib režiimi kella järgi (rippmenüüst saab ka käsitsi valida):
 
-| Režiim | Kellaaeg | Autode roheline | Jalakäijate roheline |
+| Režiim | Kellaaeg | A1, A7 roheline | A3–A6 roheline |
 |---|---|---|---|
-| Hommik | 06–10 | 25 s | 8 s |
+| Hommik | 06–10 | 25 s | 12 s |
 | Päev | 10–16 | 15 s | 15 s |
-| Õhtu | 16–23 | 20 s | 12 s |
-| Öö | 23–06 | vilkuv kollane | väljas |
+| Õhtu | 16–23 | 20 s | 15 s |
+| Öö | 23–06 | vilkuv kollane | vilkuv kollane, jalakäijad väljas |
 
 Demo või video jaoks saab kella simuleerida: `liiklus.html?kell=08:30` (kell jookseb sealt edasi, nt `?kell=09:59` näitab minuti pärast üleminekut päevarežiimile).
 
