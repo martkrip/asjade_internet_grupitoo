@@ -23,3 +23,10 @@ Leht valib režiimi kella järgi (rippmenüüst saab ka käsitsi valida):
 | Öö | 23–06 | vilkuv kollane | väljas |
 
 Demo või video jaoks saab kella simuleerida: `liiklus.html?kell=08:30` (kell jookseb sealt edasi, nt `?kell=09:59` näitab minuti pärast üleminekut päevarežiimile).
+
+# ANDMETE LIIKUMISE SKEEM
+Vt [andmete_liikumise_skeem.md](andmete_liikumise_skeem.md): millised üksused on, mis andmed ja millal nende vahel liiguvad, paketi näited.
+
+# SUUNANOOLED
+Kaardil näitavad nooled, kuhu iga foori liiklejad lähevad. Roheline nool = võib minna, punane = peab ootama, katkendjoon = jalakäijad.
+Noolte koordinaadid on `liiklus.html` failis `<svg class="routes">` all (pildi järgi x 0–1000, y 0–600).
