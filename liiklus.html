@@ -162,6 +162,57 @@
         vertical-align: middle;
         margin: 0 4px 0 12px;
       }
+      .hint.fault {
+        color: #c62828;
+        font-weight: bold;
+      }
+      .plan {
+        max-width: 940px;
+        margin: 0 auto 24px;
+      }
+      .plan h2 {
+        font-size: 18px;
+        margin: 8px 0 4px;
+      }
+      .plan-note,
+      .plan-info {
+        font-size: 14px;
+        color: #555;
+        margin: 4px auto 8px;
+        max-width: 760px;
+      }
+      .plan-scroll {
+        overflow-x: auto;
+      }
+      #planSvg {
+        min-width: 640px;
+        width: 100%;
+        height: auto;
+        background: #fff;
+        border-radius: 8px;
+      }
+      #planSvg .seg.green,
+      .swatch.green { fill: #2e7d32; background: #2e7d32; }
+      #planSvg .seg.blinkinggreen,
+      .swatch.blinkinggreen { fill: #81c784; background: #81c784; }
+      #planSvg .seg.yellow,
+      .swatch.yellow { fill: #f9a825; background: #f9a825; }
+      #planSvg .seg.redyellow,
+      .swatch.redyellow { fill: #ef6c00; background: #ef6c00; }
+      #planSvg .seg.red,
+      .swatch.red { fill: #f3c5c5; background: #f3c5c5; }
+      #planSvg .plan-id { font: bold 13px sans-serif; text-anchor: end; fill: #333; }
+      #planSvg .plan-stage { fill: #e8f5e9; }
+      #planSvg .plan-stage-label { font: bold 12px sans-serif; text-anchor: middle; fill: #2e7d32; }
+      #planSvg .plan-gap-label { font: 11px sans-serif; text-anchor: middle; fill: #999; }
+      #planSvg .plan-tick { font: 11px sans-serif; text-anchor: middle; fill: #777; }
+      #planSvg .plan-tick.end { text-anchor: end; }
+      #planCursor { stroke: #111; stroke-width: 2; }
+      .legend .swatch.box {
+        width: 16px;
+        height: 12px;
+        border-radius: 2px;
+      }
     </style>
     <script src="main.js" defer></script>
   </head>
@@ -182,19 +233,22 @@
           <marker id="head-red" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c62828" /></marker>
           <marker id="head-off" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9e9e9e" /></marker>
         </defs>
-        <!-- Autod (Alina joonistatud nooled): A3 läände→kagusse, A4 läänest→kirdesse, A5 idast→edelasse (vasakpööre), A7 põhjast→edelasse; A1 ja A6 vastassuunad -->
-        <path class="route" data-signal="A1" d="M 300 566 L 468 318 Q 484 297 506 285 L 878 42" />
-        <path class="route" data-signal="A3" d="M 17 343 L 460 353 L 760 415 L 955 524" />
-        <path class="route" data-signal="A4" d="M 12 306 L 492 298 Q 505 290 520 279 L 888 32" />
-        <path class="route" data-signal="A5" d="M 990 477 L 708 330 L 508 296 L 446 302 L 280 563" />
-        <path class="route" data-signal="A6" d="M 990 466 L 704 320 L 506 287 L 14 290" />
-        <path class="route" data-signal="A7" d="M 742 6 L 522 214 Q 500 236 485 255 L 280 556" />
-        <!-- Jalakäijad (kahesuunaline) -->
-        <path class="route person" data-signal="J1" d="M 690 335 L 630 420" />
-        <path class="route person" data-signal="J3" d="M 365 200 L 365 320" />
-        <path class="route person" data-signal="J4" d="M 596 78 L 664 126" />
-        <path class="route person" data-signal="J5" d="M 700 195 L 715 300" />
-        <path class="route person" data-signal="J6" d="M 300 395 L 420 405" />
+        <!-- Autod, päris sõiduradade järgi (OpenStreetMap): A1/A7 Mustamäe tee ↔ Paldiski mnt, A3/A6 Paldiski mnt ↔ Endla,
+             A4 ja A5 vasakpöörded (A4 läheb A5-st põhja poolt mööda, nende teed ei ristu) -->
+        <path class="route" data-signal="A1" d="M 304 590 L 310 574 L 331 533 L 370 475 L 456 362 L 542 264 L 653 185 L 758 119 L 857 59 L 934 10" />
+        <path class="route" data-signal="A7" d="M 738 10 L 575 157 L 500 221 L 432 289 L 390 340 L 367 373 L 301 476 L 266 541 L 245 590" />
+        <path class="route" data-signal="A3" d="M 10 342 L 112 339 L 275 354 L 395 359 L 552 379 L 651 401 L 719 422 L 764 438 L 911 518 L 990 566" />
+        <path class="route" data-signal="A6" d="M 990 493 L 867 418 L 769 359 L 685 297 L 647 276 L 614 263 L 582 253 L 539 243 L 482 239 L 382 237 L 227 254 L 10 265" />
+        <path class="route" data-signal="A4" d="M 10 318 L 112 315 L 249 299 L 375 294 L 435 285 L 535 244 L 646 165 L 752 98 L 851 39 L 896 10" />
+        <path class="route" data-signal="A5" d="M 990 520 L 860 440 L 762 382 L 689 355 L 658 338 L 625 328 L 599 321 L 554 318 L 492 320 L 400 358 L 313 490 L 279 553 L 263 590" />
+        <!-- Jalakäijad (kahesuunaline), ülekäigud meeskonna joonise järgi: J1 üle parempöörde Mustamäe tee → Endla,
+             J3 üle Paldiski mnt läände mineva sõidutee, J4 üle Endla vasakpöörde radade, J5 üle Endla läände mineva sõidutee,
+             J6 üle Mustamäe tee -->
+        <path class="route person" data-signal="J1" d="M 474 424 L 484 463" />
+        <path class="route person" data-signal="J3" d="M 381 222 L 383 274" />
+        <path class="route person" data-signal="J4" d="M 530 323 L 543 286" />
+        <path class="route person" data-signal="J5" d="M 570 277 L 601 242" />
+        <path class="route person" data-signal="J6" d="M 351 371 L 392 389 L 404 394 L 428 409" />
       </svg>
 
       <div class="lights">
@@ -338,5 +392,24 @@
       <button type="button" id="pedestrianBtn">Lase jalakäija läbi</button>
     </div>
     <p class="hint" id="hint"></p>
+
+    <section class="plan">
+      <h2>Fooriplaan (üks tsükkel)</h2>
+      <p class="plan-note">
+        Iga rida on üks foor. Ristuvad foorid ei ole kunagi korraga rohelised: nende vahel on vilkuv roheline,
+        kollane ja vaheaeg, mille pikkus on arvutatud ristmiku päris mõõtudest. Must joon näitab praegust hetke.
+      </p>
+      <div class="plan-scroll">
+        <svg id="planSvg" role="img" aria-label="Fooriplaan: iga foori tuled ühe tsükli jooksul"></svg>
+      </div>
+      <p class="plan-info" id="planInfo"></p>
+      <p class="legend">
+        <span class="swatch box green"></span>roheline
+        <span class="swatch box blinkinggreen"></span>vilkuv roheline
+        <span class="swatch box yellow"></span>kollane
+        <span class="swatch box redyellow"></span>punane + kollane
+        <span class="swatch box red"></span>punane
+      </p>
+    </section>
   </body>
 </html>
