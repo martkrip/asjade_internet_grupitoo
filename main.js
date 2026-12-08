@@ -317,8 +317,9 @@ function labelRoutes() {
     const p = path.getPointAtLength(0);
     const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
     text.setAttribute("class", "route-label");
-    text.setAttribute("x", p.x + 8);
-    text.setAttribute("y", p.y - 8);
+    // hoia silt kaardi sees (nooled algavad vahel pildi servast)
+    text.setAttribute("x", Math.min(Math.max(p.x + 8, 4), 965));
+    text.setAttribute("y", Math.min(Math.max(p.y - 8, 18), 594));
     text.textContent = path.dataset.signal;
     svg.appendChild(text);
   });

@@ -35,4 +35,5 @@ Vt [andmete_liikumise_skeem.md](andmete_liikumise_skeem.md): millised üksused o
 
 # SUUNANOOLED
 Kaardil näitavad nooled, kuhu iga foori liiklejad lähevad. Roheline nool = võib minna, punane = peab ootama, katkendjoon = jalakäijad.
+Suunad (Alina joonise järgi): **A3** läänest otse kagusse, **A4** läänest kirdesse, **A5** idast vasakule edelasse, **A7** põhjast edelasse; **A1** edelast kirdesse, **A6** idast läände. Jalakäijate rada **J4** on A7 teel, et see ei ristuks A4 noolega.
 Noolte koordinaadid on `liiklus.html` failis `<svg class="routes">` all (pildi järgi x 0–1000, y 0–600).
