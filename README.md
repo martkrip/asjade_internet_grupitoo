@@ -3,6 +3,26 @@ Martin Toomas Kripsaar
 Sten Reins
 Alina Rohozinska
 
+# Installation
+
+## Arduino file
+1. Klooni repositooriumi
+2. Installeeri Arduino IDE
+3. Ava liiklus.ino faili
+4. Laadige üles (upload) Arduino faili teie Arduino peale.
+
+Teie arduino peaks nüüd jälgima liiklusesätteid liiklus.html failis
+
+## Liiklus
+1. Ava liiklus.html veebibrauseril
+2. Muuta liiklussätteid veebilehel
+
+## Arduino ehitamine
+Jälgi elektriskeemi ja ühenda komponendid Arduinole
+
+# Elektriskeem
+(insert elektriskeem siia)
+
 # GOOGLE DOKUMENT
 https://docs.google.com/document/d/1NKxyO26GTM1qUAEkGO6HxNEeYm2Cqc-4FIC2GyzKEzA/edit?usp=sharing
 
