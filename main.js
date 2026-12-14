@@ -51,6 +51,8 @@ const DEVICES = [
   // "192.168.1.50",
 ];
 
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwtKHN4VQQ898tz2c3zlwF8FfqYG66ZFSj24Zy9UANi3Y8CuOxkUoYZq3iDe4PVF2JSpQ/exec";
+
 // ---------- Ristmik ----------
 
 const CAR_SIGNALS = ["A1", "A7", "A3", "A6", "A4", "A5"];
@@ -114,7 +116,7 @@ const SCHEDULE = [
 
 const TICK_MS = 100;
 const HEARTBEAT_MS = 2000;     // ESP läheb vilkuvale kollasele, kui 5 s jooksul olekut ei tule
-const SEND_TIMEOUT_MS = 1500;
+const SEND_TIMEOUT_MS = 5000;
 const BLINK_MS = 500;
 
 // Olekud, mis lubavad liikuda (konfliktikontrolli jaoks). Kollasega võib auto veel ristmikule sõita.
@@ -134,7 +136,10 @@ let activeMode = null;      // hetkel kehtiv MODES võti
 
 let lastPublishedKey = "";
 let lastPublishAt = 0;
-const inFlight = new Set();
+
+let publishSequence = 0;
+let publishInFlight = false;
+let queuedPublishState = null;
 
 // ---------- Konfliktid ----------
 
@@ -787,32 +792,55 @@ function renderRoutes(state, blinkOn) {
 // ---------- Oleku saatmine füüsilistele fooridele (ESP8266, sama WiFi) ----------
 
 function publish(now, state) {
-  // Saada oleku muutusel kohe + iga HEARTBEAT_MS järel, et ESP teaks, et leht töötab.
-  const query = new URLSearchParams(state).toString();
-  if (query === lastPublishedKey && now - lastPublishAt < HEARTBEAT_MS) return;
+  // Publish when the state changes, and send a heartbeat every 2 seconds.
+  const stateJson = JSON.stringify(state);
 
-  lastPublishedKey = query;
+  if (stateJson === lastPublishedKey && now - lastPublishAt < HEARTBEAT_MS) {
+    return;
+  }
+
+  lastPublishedKey = stateJson;
   lastPublishAt = now;
 
-  for (const host of DEVICES) {
-    sendTo(host, query);
-  }
+  sendToAppsScript(stateJson);
 }
 
-async function sendTo(host, query) {
-  // Kui eelmine päring samale seadmele veel käib, jäta vahele (järgmine heartbeat saadab uuesti).
-  if (inFlight.has(host)) return;
-  inFlight.add(host);
+async function sendToAppsScript(stateJson) {
+  // Keep only the newest state while a previous request is still in flight.
+  if (publishInFlight) {
+    queuedPublishState = stateJson;
+    return;
+  }
+
+  publishInFlight = true;
+
+  const issuedAt = Date.now();
+  const sequence = ++publishSequence;
+  const params = new URLSearchParams({
+    action: "publish",
+    state: stateJson,
+    issuedAt: String(issuedAt),
+    sequence: String(sequence),
+  });
+
   try {
-    await fetch(`http://${host}/state?${query}`, {
+    await fetch(`${SCRIPT_URL}?${params.toString()}`, {
+      method: "GET",
       mode: "no-cors",
       cache: "no-store",
       signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
     });
   } catch (err) {
-    console.warn(`Foor ${host} ei vasta:`, err.message);
+    console.warn("Apps Script oleku saatmine ebaõnnestus:", err.message);
   } finally {
-    inFlight.delete(host);
+    publishInFlight = false;
+
+    // Send the latest state queued during the previous request, if any.
+    if (queuedPublishState !== null) {
+      const nextState = queuedPublishState;
+      queuedPublishState = null;
+      void sendToAppsScript(nextState);
+    }
   }
 }
 
