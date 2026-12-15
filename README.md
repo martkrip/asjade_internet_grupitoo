@@ -21,16 +21,14 @@ Teie arduino peaks nüüd jälgima liiklusesätteid liiklus.html failis
 Jälgi elektriskeemi ja ühenda komponendid Arduinole
 
 # Elektriskeem
-(insert elektriskeem siia)
+<img width="2560" height="1231" alt="grupitoo_asjade_internet" src="https://github.com/user-attachments/assets/b0ca7f0f-e2d9-4b2e-83e1-88f714cd4749" />
 
 # GOOGLE DOKUMENT
 https://docs.google.com/document/d/1NKxyO26GTM1qUAEkGO6HxNEeYm2Cqc-4FIC2GyzKEzA/edit?usp=sharing
 
 # RISTMIK
-Kreutzwaldi tänav
+Paldiski mnt x Endla x Mustamäe tee ristmik
 https://www.google.com/maps/@59.4291928,24.7047761,10a,75y,51.43h,84.14t/data=!3m7!1e1!3m5!1sVwSRsLq5RVtYY5KHegDGXA!2e0!6shttps:%2F%2Fstreetviewpixels-pa.clients6.google.com%2Fv1%2Fthumbnail%3Fcb_client%3Dmaps_sv.tactile%26w%3D900%26h%3D600%26pitch%3D5.859999999999999%26panoid%3DVwSRsLq5RVtYY5KHegDGXA%26yaw%3D51.43!7i16384!8i8192?entry=ttu&g_ep=EgoyMDI2MTExMC4wIKXMDSoASAFQAw%3D%3D
-
-NB! Lingi koordinaadid ja kaardipilt (`Liiklusprojekt_tanav.png`) on tegelikult **Paldiski mnt × Endla × Mustamäe tee** ristmik (Tallinn). Fooride loogika on tehtud selle ristmiku päris sõiduradade järgi (OpenStreetMap).
 
 # LIIKLEJAD
 | Foor | Kust → kuhu |
