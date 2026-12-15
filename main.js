@@ -1,7 +1,6 @@
-// Kreutzwaldi tänava valgusfoor — fooriprogramm (faasid, vaheajad, režiimid, ohutuskontroll)
+//  Paldiski mnt x Endla x Mustamäe tee ristmik valgusfoor — fooriprogramm (faasid, vaheajad, režiimid, ohutuskontroll)
 //
-// NB! Kaart (Liiklusprojekt_tanav.png, README link) on tegelikult Paldiski mnt × Endla × Mustamäe tee
-// ristmik Tallinnas. Fooride nimed on meeskonna joonise järgi (Google Doc „Valgusfooride kaart“; A2 ei ole).
+// NB! Fooride nimed on meeskonna joonise järgi (Google Doc „Valgusfooride kaart“; A2 ei ole). 
 //
 // LIIKLEJAD (nooled kaardil)
 //   A1  Mustamäe tee → Paldiski mnt (kirdesse), otse
