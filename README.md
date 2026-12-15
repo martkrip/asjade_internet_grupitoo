@@ -1,3 +1,6 @@
+Githubi link:
+https://github.com/martkrip/asjade_internet_grupitoo
+
 # Meeskonnaliikmed:
 Martin Toomas Kripsaar
 Sten Reins
